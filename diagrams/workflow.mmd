@@ -1,0 +1,50 @@
+sequenceDiagram
+    participant U as User
+    participant A as matching_agent.py (LangGraph)
+    participant S as filesystem_mcp_server.py
+    participant R as resumes/ (sandboxed root)
+    participant D as candidate_db_mcp_server.py
+
+    rect rgb(240, 248, 255)
+    Note over A,D: Startup: one lasting MCP session per server (stdio)
+    A->>S: initialize, tools/list, resources/list
+    S-->>A: capabilities, 6 tools, one resource per file
+    A->>D: initialize, tools/list, resources/list
+    D-->>A: capabilities, 2 tools, 1 resource
+    end
+
+    rect rgb(240, 255, 240)
+    Note over A,R: Node: parse_jd
+    A->>S: tools/call read_file {text_file: "jd_01.txt"}
+    S->>S: sandbox, extension and size checks
+    S->>R: read
+    S-->>A: {success, status: 200, content, metadata}
+    end
+
+    A->>A: extract_requirements (LLM)
+
+    rect rgb(255, 250, 240)
+    Note over A,R: Node: search_resumes
+    A->>S: tools/call watch_directory
+    S-->>A: baseline, or new / modified / removed files
+    opt First search, or the folder changed
+        A->>S: tools/call list_files
+        S-->>A: files with modified times
+        A->>S: tools/call batch_process {filenames: changed files}
+        S->>R: read files concurrently
+        S-->>A: per-file results
+        A->>A: update the ChromaDB index
+    end
+    A->>A: rank resumes against the requirements
+    end
+
+    A->>D: tools/call get_candidate_history (load_history)
+    D-->>A: earlier screenings
+    A->>A: generate_report, final_recommendation (LLM)
+    A->>D: tools/call save_screening (save_results)
+    D-->>A: {success, saved}
+
+    loop human_feedback, until "done"
+        U->>A: compare / explain / interview questions / refine / research
+        A-->>U: answer, or a new round from the matching node
+    end

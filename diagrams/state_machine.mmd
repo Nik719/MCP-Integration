@@ -1,0 +1,28 @@
+stateDiagram-v2
+    state "MCP: filesystem server" as FS
+    state "MCP: candidate_db server" as DB
+
+    [*] --> parse_jd
+    parse_jd --> extract_requirements
+    extract_requirements --> search_resumes
+    search_resumes --> load_history
+    load_history --> generate_report
+    generate_report --> final_recommendation
+    final_recommendation --> save_results
+    save_results --> human_feedback
+
+    human_feedback --> extract_requirements: refine_requirements
+    human_feedback --> search_resumes: research
+    human_feedback --> compare: compare
+    human_feedback --> interview_questions: interview_questions
+    human_feedback --> explain: explain
+    human_feedback --> [*]: end
+
+    compare --> human_feedback
+    interview_questions --> human_feedback
+    explain --> human_feedback
+
+    parse_jd --> FS: read_file
+    search_resumes --> FS: watch_directory, list_files, batch_process
+    load_history --> DB: get_candidate_history
+    save_results --> DB: save_screening

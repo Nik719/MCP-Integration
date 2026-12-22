@@ -1,0 +1,10 @@
+# Direct dependencies only; pip installs the rest.
+mcp==1.30.0
+langchain-mcp-adapters==0.3.2
+langgraph==1.2.11
+openai==3.1.0
+cohere==7.1.1
+chromadb==1.5.9
+pypdf==6.16.1
+python-docx==1.2.0
+python-dotenv==1.2.3
